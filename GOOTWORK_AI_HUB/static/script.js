@@ -1037,41 +1037,8 @@
     });
   }
 
-  async function ensureDemoAccess() {
-    try {
-      const stResp = await fetch("/api/auth/status");
-      if (!stResp.ok) {
-        return true;
-      }
-      const stData = await stResp.json();
-      if (!stData.demo_auth_required || stData.authenticated) {
-        return true;
-      }
-      const code = window.prompt("Ingrese el código de acceso de demostración:");
-      if (!code) {
-        return false;
-      }
-      const authResp = await fetch("/api/auth/demo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim() }),
-      });
-      if (!authResp.ok) {
-        window.alert("Código de acceso inválido.");
-        return false;
-      }
-      return true;
-    } catch (_err) {
-      return true;
-    }
-  }
-
   async function loadPersistedConversations() {
     try {
-      const ok = await ensureDemoAccess();
-      if (!ok) {
-        return;
-      }
       const resp = await fetch("/api/conversations", {
         headers: { "X-Session-ID": state.tabSessionId },
       });

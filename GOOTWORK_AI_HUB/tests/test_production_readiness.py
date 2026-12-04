@@ -1,4 +1,4 @@
-"""Pruebas de preparación para producción (Vercel, auth dual, persistencia y demo gate)."""
+"""Pruebas de preparación para producción (Vercel, auth dual, persistencia y acceso directo)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,11 @@ class _FakeFoundry:
             "logical_key": agent_key,
             "agent_name": "GootWorkPeople" if agent_key == "people" else "GootWorkSupport",
             "response_id": "resp_prod_1",
-            "text": "Soy GootWork People, respuesta de prueba.",
+            "text": (
+                "Soy GootWork People, respuesta de prueba."
+                if agent_key == "people"
+                else "Soy GootWork Support, respuesta de prueba."
+            ),
             "used_dynamic_tools": False,
             "has_file_search": True,
         }
@@ -56,7 +60,7 @@ class ProductionReadinessTests(unittest.TestCase):
             with self.assertRaises(AuthConfigurationError):
                 get_credential(force_refresh=True)
 
-    def test_demo_access_gate_and_persistent_history(self) -> None:
+    def test_direct_access_without_demo_code_and_persistent_history(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             db_file = Path(tmpdir) / "test_conv.db"
             conv_svc = ConversationService(db_path=db_file, use_db=True)
@@ -68,26 +72,21 @@ class ProductionReadinessTests(unittest.TestCase):
 
             with patch.dict(
                 os.environ,
-                {"DEMO_ACCESS_CODE": "SENATI-2026", "FLASK_SECRET_KEY": "test-secret-key"},
+                {"AZURE_AUTH_MODE": "production"},
                 clear=False,
             ):
-                # Sin código -> 401
-                denied = client.post(
-                    "/api/chat",
-                    json={"agent": "people", "message": "Hola"},
-                    headers={"X-Session-ID": "tab-demo"},
-                )
-                self.assertEqual(denied.status_code, 401)
+                os.environ.pop("DEMO_ACCESS_CODE", None)
 
-                # Código inválido -> 401
-                bad_login = client.post("/api/auth/demo", json={"code": "wrong"})
-                self.assertEqual(bad_login.status_code, 401)
+                # Página principal abre directamente sin redirecciones ni código
+                home = client.get("/")
+                self.assertEqual(home.status_code, 200)
 
-                # Código válido -> 200 y cookie HttpOnly
-                ok_login = client.post("/api/auth/demo", json={"code": "SENATI-2026"})
-                self.assertEqual(ok_login.status_code, 200)
+                # Rutas antiguas de código de demostración eliminadas
+                self.assertEqual(client.get("/api/auth/status").status_code, 404)
+                self.assertEqual(client.post("/api/auth/demo", json={"code": "x"}).status_code, 404)
+                self.assertEqual(client.post("/api/auth/logout").status_code, 404)
 
-                # Chat y persistencia en BD
+                # Chat directo con ambos agentes sin errores 401/403
                 chat_resp = client.post(
                     "/api/chat",
                     json={"agent": "people", "message": "Hola, me llamo Adriel"},
@@ -95,6 +94,13 @@ class ProductionReadinessTests(unittest.TestCase):
                 )
                 self.assertEqual(chat_resp.status_code, 200)
                 cid = chat_resp.get_json()["conversation_id"]
+
+                support_resp = client.post(
+                    "/api/chat",
+                    json={"agent": "support", "message": "¿Cómo recupero mi contraseña?"},
+                    headers={"X-Session-ID": "tab-demo"},
+                )
+                self.assertEqual(support_resp.status_code, 200)
 
                 # Renombrar
                 ren = client.patch(
@@ -111,9 +117,9 @@ class ProductionReadinessTests(unittest.TestCase):
                 )
                 self.assertEqual(hist.status_code, 200)
                 convs = hist.get_json()["conversations"]
-                self.assertEqual(len(convs), 1)
-                self.assertEqual(convs[0]["title"], "Consulta de Adriel")
-                self.assertEqual(len(convs[0]["messages"]), 2)
+                self.assertEqual(len(convs), 2)
+                titles = {c["title"] for c in convs}
+                self.assertIn("Consulta de Adriel", titles)
 
     def test_db_backed_rate_limit(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

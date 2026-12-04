@@ -80,8 +80,6 @@ Configura en **Vercel → Project Settings → Environment Variables**:
 | `AZURE_CLIENT_SECRET` | Client Secret generado |
 | `DATABASE_BACKEND` | `postgresql` |
 | `DATABASE_URL` | Cadena de conexión de Neon |
-| `FLASK_SECRET_KEY` | Clave aleatoria larga (mínimo 32 bytes hex) |
-| `DEMO_ACCESS_CODE` | Código de acceso para evaluación del profesor |
 
 ---
 
@@ -90,6 +88,6 @@ Configura en **Vercel → Project Settings → Environment Variables**:
 1. Importa el repositorio privado de GitHub desde **Vercel → Add New Project**.
 2. Vercel detectará [.python-version](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/.python-version), [requirements.txt](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/requirements.txt), [vercel.json](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/vercel.json) y la instancia WSGI `app` en [app.py](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/app.py).
 3. Haz clic en **Deploy** y revisa los logs en **Vercel → Deployments → Logs**.
-4. Abre la URL pública, ingresa el `DEMO_ACCESS_CODE` y prueba `GootWorkPeople` y `GootWorkSupport` (incluyendo recarga de página y consulta de tickets).
+4. Abre la URL pública directamente (sin código de acceso) y prueba `GootWorkPeople` y `GootWorkSupport` (incluyendo recarga de página y consulta de tickets).
 5. **Actualizaciones futuras:** `git push origin main` dispara un nuevo despliegue automático.
 6. **Rollback:** desde **Vercel → Deployments**, selecciona el despliegue anterior estable y pulsa **Instant Rollback**.

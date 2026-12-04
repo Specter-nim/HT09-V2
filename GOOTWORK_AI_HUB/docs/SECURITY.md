@@ -5,8 +5,8 @@
 1. **Autenticación separada por entorno ([services/auth_service.py](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/services/auth_service.py)):**
    - **Local:** `DeviceCodeCredential` o `InteractiveBrowserCredential`.
    - **Producción (`AZURE_AUTH_MODE=production`):** exclusivamente `ClientSecretCredential`, sin fallback interactivo.
-2. **Control de acceso público (`DEMO_ACCESS_CODE`):**
-   - Cuando está configurado en producción, las rutas `/api/chat` y `/api/conversations*` exigen cookie firmada `HttpOnly` (`gootwork_demo_auth`) validada con `hmac.compare_digest` e `itsdangerous.URLSafeTimedSerializer`.
+2. **Aislamiento de sesiones (`gootwork_sid` + `X-Session-ID`):**
+   - Acceso directo sin código de demostración para evaluación académica; cada navegador y pestaña obtiene un identificador de sesión aislado para su historial conversacional.
 3. **Cookies y cabeceras HTTP ([app.py](file:///c:/Users/Alu_torre1/Downloads/laboratorio_foundry/laboratorio_foundry/app.py)):**
    - Cookies `HttpOnly`, `SameSite=Lax` y `Secure=True` en producción.
    - Cabeceras: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` y `Content-Security-Policy`.
@@ -25,4 +25,4 @@
 ## 2. Limitaciones conocidas
 
 - Ningún filtro determinista ni instrucción de modelo garantiza invulnerabilidad absoluta frente a ataques de ingeniería social o parafraseo extremo.
-- Si `DEMO_ACCESS_CODE` se deja vacío en producción, el endpoint `/api/chat` quedará accesible con el límite de tasa por sesión; se recomienda configurarlo siempre en Vercel.
+- La demostración académica permite acceso directo a `/api/chat`, protegido mediante límites de solicitudes persistentes por sesión (`rate_limits`) para reducir el abuso de recursos de Azure.

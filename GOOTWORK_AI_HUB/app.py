@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import hmac
 import logging
-import os
 import secrets
 import sys
 import time
@@ -16,9 +14,7 @@ from azure.core.exceptions import (
     ServiceRequestError,
 )
 from azure.identity import CredentialUnavailableError
-from dotenv import load_dotenv
 from flask import Flask, g, jsonify, request
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -224,40 +220,6 @@ def _classify_foundry_exception(exc: Exception) -> tuple[int, str, str, str]:
 
 
 SESSION_COOKIE_NAME = "gootwork_sid"
-DEMO_AUTH_COOKIE_NAME = "gootwork_demo_auth"
-_RUNTIME_SECRET_KEY = secrets.token_hex(32)
-
-
-def _get_signing_secret() -> str:
-    load_dotenv()
-    configured = os.getenv("FLASK_SECRET_KEY", "").strip()
-    if configured:
-        return configured
-    if is_production_environment() and _get_demo_access_code():
-        raise AuthConfigurationError(
-            "FLASK_SECRET_KEY es obligatoria en producción cuando DEMO_ACCESS_CODE está activo."
-        )
-    return _RUNTIME_SECRET_KEY
-
-
-def _get_demo_access_code() -> str:
-    load_dotenv()
-    return os.getenv("DEMO_ACCESS_CODE", "").strip() if is_production_environment() else ""
-
-
-def _is_demo_authenticated() -> bool:
-    expected = _get_demo_access_code()
-    if not expected:
-        return True
-    token = request.cookies.get(DEMO_AUTH_COOKIE_NAME, "").strip()
-    if not token:
-        return False
-    serializer = URLSafeTimedSerializer(_get_signing_secret(), salt="gootwork-demo-auth")
-    try:
-        data = serializer.loads(token, max_age=86400)
-        return isinstance(data, dict) and data.get("authorized") is True
-    except (BadSignature, SignatureExpired):
-        return False
 
 
 def _resolve_session_id() -> tuple[str, str | None]:
@@ -370,56 +332,8 @@ def create_app(
     def list_agents():
         return jsonify({"agents": AGENT_CATALOG})
 
-    @app.get("/api/auth/status")
-    def auth_status():
-        required = bool(_get_demo_access_code())
-        return jsonify(
-            {
-                "demo_auth_required": required,
-                "authenticated": _is_demo_authenticated(),
-            }
-        )
-
-    @app.post("/api/auth/demo")
-    def demo_login():
-        expected = _get_demo_access_code()
-        if not expected:
-            return jsonify({"success": True, "authenticated": True})
-        payload = request.get_json(silent=True) or {}
-        candidate = str(payload.get("code", "")).strip()
-        if not candidate or not hmac.compare_digest(candidate, expected):
-            g.error_category = "demo_auth_failed"
-            return _error_response(401, "INVALID_ACCESS_CODE", "Código de acceso inválido.")
-        serializer = URLSafeTimedSerializer(_get_signing_secret(), salt="gootwork-demo-auth")
-        token = serializer.dumps({"authorized": True})
-        resp = jsonify({"success": True, "authenticated": True})
-        is_https = request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https"
-        resp.set_cookie(
-            DEMO_AUTH_COOKIE_NAME,
-            token,
-            httponly=True,
-            secure=is_production_environment() and is_https,
-            samesite="Lax",
-            max_age=86400,
-            path="/",
-        )
-        return resp
-
-    @app.post("/api/auth/logout")
-    def demo_logout():
-        resp = jsonify({"success": True, "authenticated": False})
-        resp.delete_cookie(DEMO_AUTH_COOKIE_NAME, path="/")
-        return resp
-
     @app.post("/api/chat")
     def chat():
-        if not _is_demo_authenticated():
-            g.error_category = "demo_auth_required"
-            return _error_response(
-                401,
-                "DEMO_AUTH_REQUIRED",
-                "Se requiere ingresar el código de acceso para usar el asistente.",
-            )
         if not request.is_json:
             g.error_category = "unsupported_media_type"
             return _error_response(
@@ -671,24 +585,12 @@ def create_app(
 
     @app.get("/api/conversations")
     def list_conversations_endpoint():
-        if not _is_demo_authenticated():
-            return _error_response(
-                401,
-                "DEMO_AUTH_REQUIRED",
-                "Se requiere ingresar el código de acceso para consultar el historial.",
-            )
         session_id = getattr(g, "session_id", "default")
         conversations = conv_manager.list_session_conversations(session_id)
         return jsonify({"success": True, "conversations": conversations})
 
     @app.patch("/api/conversations/<string:conversation_id>")
     def rename_conversation_endpoint(conversation_id: str):
-        if not _is_demo_authenticated():
-            return _error_response(
-                401,
-                "DEMO_AUTH_REQUIRED",
-                "Se requiere ingresar el código de acceso.",
-            )
         payload = request.get_json(silent=True) or {}
         title = str(payload.get("title", "")).strip()
         if not title:
@@ -705,8 +607,6 @@ def create_app(
 
     @app.delete("/api/conversations/<string:conversation_id>")
     def delete_conversation_endpoint(conversation_id: str):
-        if not _is_demo_authenticated():
-            return _error_response(401, "DEMO_AUTH_REQUIRED", "Se requiere código de acceso.")
         session_id = getattr(g, "session_id", "default")
         deleted = conv_manager.delete_conversation(conversation_id, session_id)
         if not deleted:
@@ -720,8 +620,6 @@ def create_app(
 
     @app.delete("/api/conversations")
     def clear_conversations_endpoint():
-        if not _is_demo_authenticated():
-            return _error_response(401, "DEMO_AUTH_REQUIRED", "Se requiere código de acceso.")
         session_id = getattr(g, "session_id", "default")
         cleared_count = conv_manager.clear_session(session_id)
         return jsonify({"success": True, "cleared_count": cleared_count})
