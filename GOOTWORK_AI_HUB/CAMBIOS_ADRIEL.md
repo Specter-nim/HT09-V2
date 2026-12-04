@@ -1,0 +1,2 @@
+# Variante local HT09
+Interfaz mate basada en las capturas del informe. El codigo de demostracion no se exige en modo local; la autenticacion Azure sigue siendo necesaria. En produccion se conserva la proteccion configurada. Copiar .env.example a .env y completar los valores propios. No se incluye el .env original ni el historial Git. Ejecutar python app.py. No se ha verificado una conexion real a Azure desde este entorno.

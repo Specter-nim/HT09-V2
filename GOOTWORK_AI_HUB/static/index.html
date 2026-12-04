@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es" data-agent="people">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GootWork AI Hub — Asistencia inteligente empresarial</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal, asistentes e historial de sesión">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-logo brand-monogram" aria-hidden="true">GW</span>
+          <div class="brand-text">
+            <span class="brand-title">GOOTWORK AI HUB</span>
+            <span class="brand-subtitle">GootWork S.A.C.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button type="button" class="new-chat-btn" id="new-chat-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Nueva conversación</span>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <section class="sidebar-section" aria-labelledby="agents-heading">
+          <h2 class="sidebar-section-title" id="agents-heading">Asistentes</h2>
+          <div class="agent-list" id="agent-list" role="radiogroup" aria-labelledby="agents-heading">
+            <button
+              type="button"
+              class="agent-card is-active"
+              data-agent-id="people"
+              role="radio"
+              aria-checked="true"
+            >
+              <span class="agent-card-icon agent-icon-people" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </span>
+              <span class="agent-card-body">
+                <span class="agent-card-name">GootWork People</span>
+                <span class="agent-card-area">Recursos Humanos</span>
+              </span>
+              <span class="agent-card-indicator" aria-hidden="true"></span>
+            </button>
+
+            <button
+              type="button"
+              class="agent-card"
+              data-agent-id="support"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="agent-card-icon agent-icon-support" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                  <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+              </span>
+              <span class="agent-card-body">
+                <span class="agent-card-name">GootWork Support</span>
+                <span class="agent-card-area">Soporte Técnico</span>
+              </span>
+              <span class="agent-card-indicator" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="sidebar-section history-section" aria-labelledby="history-heading">
+          <div class="history-header">
+            <h2 class="sidebar-section-title history-title" id="history-heading">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Historial</span>
+            </h2>
+          </div>
+
+          <p class="history-empty" id="history-empty">
+            Tus conversaciones de esta sesión aparecerán aquí.
+          </p>
+
+          <div class="history-list" id="history-list" role="list" hidden></div>
+
+          <div class="history-footer-actions" id="history-footer-actions" hidden>
+            <button type="button" class="clear-history-btn" id="clear-history-btn">
+              Limpiar historial
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <footer class="sidebar-footer">
+        <div class="company-name">GootWork S.A.C.</div>
+        <div class="prototype-version" id="prototype-version">Prototipo académico local · v1.0.0</div>
+      </footer>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="active-agent-header" id="active-agent-header">
+            <span class="active-agent-icon" id="active-agent-icon" aria-hidden="true"></span>
+            <div class="active-agent-meta">
+              <h1 class="active-agent-name" id="active-agent-name">GootWork People</h1>
+              <p class="active-agent-specialty" id="active-agent-specialty">Recursos Humanos</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="server-status" id="server-status" role="status" aria-live="polite" title="Estado del servidor local Flask">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text" id="server-status-text">Servidor local: Verificando...</span>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Cambiar tema claro u oscuro"
+            title="Cambiar tema"
+          >
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="info-btn"
+            aria-label="Información del sistema"
+            title="Información del sistema"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 16v-4M12 8h.01"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="chat-workspace" id="chat-workspace">
+        <div class="chat-scroll-area" id="chat-scroll-area">
+          <section class="welcome-screen" id="welcome-screen" aria-label="Bienvenida del asistente">
+            <div class="welcome-badge" id="welcome-icon" aria-hidden="true"></div>
+            <h2 class="welcome-title" id="welcome-title">GootWork People</h2>
+            <p class="welcome-specialty" id="welcome-specialty">Recursos Humanos</p>
+            <p class="welcome-slogan" id="welcome-slogan">Tu bienestar laboral, nuestra prioridad</p>
+            <p class="welcome-description" id="welcome-description">
+              Asistente especializado en consultas laborales y administrativas.
+            </p>
+
+            <div class="suggested-section">
+              <h3 class="suggested-heading">Preguntas sugeridas</h3>
+              <div class="suggested-grid" id="suggested-grid"></div>
+            </div>
+          </section>
+
+          <div class="messages-list" id="messages-list" role="log" aria-live="polite" aria-label="Historial de mensajes" hidden></div>
+
+          <div class="processing-indicator" id="processing-indicator" role="status" aria-live="polite" hidden>
+            <span class="processing-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span class="processing-text" id="processing-text">GootWork People está procesando tu consulta...</span>
+          </div>
+        </div>
+
+        <footer class="composer-area">
+          <form class="composer-form" id="composer-form" novalidate>
+            <div class="composer-input-wrap">
+              <label for="message-input" class="sr-only">Escribe tu consulta para el asistente</label>
+              <textarea
+                id="message-input"
+                class="message-input"
+                rows="1"
+                maxlength="4000"
+                placeholder="Escribe tu consulta para GootWork People..."
+              ></textarea>
+              <button
+                type="submit"
+                class="send-btn"
+                id="send-btn"
+                aria-label="Enviar consulta"
+                disabled
+              >Enviar</button>
+            </div>
+            <div class="composer-meta">
+              <span class="foundry-note">
+                Integrado con Microsoft Foundry · Contexto conversacional activo durante la sesión
+              </span>
+              <span class="char-counter" id="char-counter" aria-live="off">0 / 4000</span>
+            </div>
+          </form>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="info-dialog" id="info-dialog" aria-labelledby="info-dialog-title">
+    <div class="info-dialog-content">
+      <div class="info-dialog-header">
+        <h2 id="info-dialog-title">Información del sistema</h2>
+        <button type="button" class="icon-btn" id="info-close-btn" aria-label="Cerrar ventana de información">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="info-dialog-body">
+        <p><strong>Plataforma:</strong> GootWork AI Hub (GootWork S.A.C.)</p>
+        <p><strong>Estado:</strong> Prototipo académico local (<span id="info-version">v1.0.0</span>)</p>
+        <p><strong>Historial de sesión:</strong> Almacenado únicamente en memoria del navegador mientras la pestaña permanezca abierta; desaparece al recargar o cerrar (sin persistencia en <code>localStorage</code> ni base de datos).</p>
+        <p><strong>Consultas:</strong> Stateless por solicitud hacia Microsoft Foundry mediante backend local Flask (<code>/api/health</code>, <code>/api/agents</code>, <code>/api/chat</code>).</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/static/markdown.js" defer></script>
+  <script src="/static/script.js" defer></script>
+</body>
+</html>

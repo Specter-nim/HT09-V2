@@ -1,0 +1,39 @@
+# Entorno virtual y variables de entorno
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Cachés y compilados de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Vercel y artefactos locales
+.vercel/
+*.db
+*.sqlite
+*.sqlite3
+
+# Archivos temporales y registros locales
+*.log
+logs/
+*.tmp
+*.temp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Posibles credenciales, certificados o cachés de tokens
+*.pem
+*.key
+*.pfx
+*.p12
+*.token
+*credentials*.json
+.azure/
+msal_token_cache*
